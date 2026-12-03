@@ -1707,74 +1707,381 @@ document.addEventListener('pointerlockchange', () => {
 });
 
 /* ==========================================================================
-   7. NPC TEACHERS
+   7. NPC TEACHERS — 3D ANIME-STYLE CHARACTERS
    ========================================================================== */
 const FOV_HALF = 0.78;
 const VIEW_DIST = 14;
 
-const SKIN = new THREE.MeshStandardMaterial({ color: 0xe8c9a8, roughness: 0.85 });
-const PANTS_M = new THREE.MeshStandardMaterial({ color: 0x1e2540, roughness: 0.9 });
-const SHOE_M = new THREE.MeshStandardMaterial({ color: 0x11172a, roughness: 0.85 });
-const EYE_M = new THREE.MeshBasicMaterial({ color: 0x0a0e18 });
+/* ---------- shared anime face materials ---------- */
+const AN = {
+  eyeWhite: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, metalness: 0.0 }),
+  lash:     new THREE.MeshStandardMaterial({ color: 0x2b1d24, roughness: 0.5 }),
+  pupil:    new THREE.MeshStandardMaterial({ color: 0x14121e, roughness: 0.25 }),
+  brow:     new THREE.MeshStandardMaterial({ color: 0x2a1d18, roughness: 0.85 }),
+  mouth:    new THREE.MeshStandardMaterial({ color: 0x8a4453, roughness: 0.6 }),
+  blush:    new THREE.MeshStandardMaterial({
+              color: 0xf59aa8, roughness: 0.95,
+              transparent: true, opacity: 0.42, depthWrite: false }),
+  shine:    new THREE.MeshBasicMaterial({ color: 0xffffff })
+};
 
-function makeArm(side, mat) {
-  const p = new THREE.Group();
-  p.position.set(side * 0.4, 1.54, 0);
-  const up = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.5, 4, 8), mat);
-  up.position.y = -0.3;
-  up.castShadow = true;
-  p.add(up);
-  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.082, 8, 6), SKIN);
-  hand.position.y = -0.62;
-  hand.castShadow = true;
-  p.add(hand);
-  return p;
-}
-function makeLeg(side) {
-  const p = new THREE.Group();
-  p.position.set(side * 0.16, 0.82, 0);
-  const th = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.56, 4, 8), PANTS_M);
-  th.position.y = -0.34;
-  th.castShadow = true;
-  p.add(th);
-  const sh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.28), SHOE_M);
-  sh.position.set(0, -0.72, 0.05);
-  sh.castShadow = true;
-  p.add(sh);
-  return p;
-}
-
-function buildTeacher(shirtColor) {
+/* ---------- anime eye (sclera + iris + pupil + highlights + lash) ---------- */
+function animeEye(eyeColor, side) {
   const g = new THREE.Group();
-  const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.72 });
 
-  const legL = makeLeg(-1), legR = makeLeg(1);
-  g.add(legL, legR);
+  const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), AN.eyeWhite);
+  sclera.scale.set(1.0, 1.28, 0.45);
+  g.add(sclera);
 
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.78, 0.34), shirtMat);
-  torso.position.y = 1.24;
-  torso.castShadow = true;
-  g.add(torso);
+  const irisMat = new THREE.MeshStandardMaterial({ color: eyeColor, roughness: 0.22, metalness: 0.05 });
+  const iris = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 12), irisMat);
+  iris.scale.set(1.0, 1.22, 0.35);
+  iris.position.z = 0.018;
+  g.add(iris);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), SKIN);
-  head.position.y = 1.88;
-  head.castShadow = true;
-  g.add(head);
+  const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 10), AN.pupil);
+  pupil.scale.set(1.0, 1.25, 0.30);
+  pupil.position.z = 0.031;
+  g.add(pupil);
 
-  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), EYE_M);
-  eyeL.position.set(-0.085, 1.9, 0.215);
-  const eyeR = eyeL.clone(); eyeR.position.x = 0.085;
-  const brow = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.035, 0.05),
-    new THREE.MeshStandardMaterial({ color: 0x2a1e10 }));
-  brow.position.set(0, 1.97, 0.21);
-  g.add(eyeL, eyeR, brow);
+  const hi = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), AN.shine);
+  hi.position.set(-0.017, 0.022, 0.043);
+  g.add(hi);
 
-  const armL = makeArm(-1, shirtMat), armR = makeArm(1, shirtMat);
-  g.add(armL, armR);
+  const hi2 = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 8), AN.shine);
+  hi2.position.set(0.019, -0.021, 0.041);
+  g.add(hi2);
 
-  return { group: g, legL, legR, armL, armR, shirtMat };
+  /* upper lash line / eyelid */
+  const lash = new THREE.Mesh(
+    new THREE.SphereGeometry(0.058, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.46),
+    AN.lash
+  );
+  lash.scale.set(1.0, 1.30, 0.50);
+  lash.position.z = 0.006;
+  g.add(lash);
+
+  g.rotation.y = side * 0.20;
+  return g;
 }
 
+/* ---------- anime head (face + hair) ---------- */
+function buildAnimeHead(look) {
+  const g = new THREE.Group();
+  const skinMat = new THREE.MeshStandardMaterial({ color: look.skin, roughness: 0.72 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: look.hair, roughness: 0.48, side: THREE.DoubleSide });
+
+  /* skull */
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.235, 24, 20), skinMat);
+  skull.scale.set(0.95, 1.0, 0.93);
+  skull.castShadow = true;
+  g.add(skull);
+
+  /* ears */
+  [-1, 1].forEach(s => {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), skinMat);
+    ear.scale.set(0.42, 1.0, 0.72);
+    ear.position.set(s * 0.218, -0.010, -0.012);
+    g.add(ear);
+  });
+
+  /* eyes */
+  const eyeL = animeEye(look.eye, -1);
+  eyeL.position.set(-0.083, 0.012, 0.182);
+  const eyeR = animeEye(look.eye, 1);
+  eyeR.position.set(0.083, 0.012, 0.182);
+  g.add(eyeL, eyeR);
+
+  /* eyebrows */
+  [-1, 1].forEach(s => {
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.070, 0.015, 0.02), AN.brow);
+    brow.position.set(s * 0.086, 0.112, 0.196);
+    brow.rotation.z = -s * 0.13;
+    brow.rotation.y = -s * 0.22;
+    g.add(brow);
+  });
+
+  /* nose */
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.017, 0.030, 6), skinMat);
+  nose.rotation.x = Math.PI / 2;
+  nose.position.set(0, -0.050, 0.212);
+  g.add(nose);
+
+  /* mouth (soft smile) */
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0055, 6, 14, Math.PI), AN.mouth);
+  mouth.rotation.z = Math.PI;
+  mouth.rotation.x = -0.20;
+  mouth.position.set(0, -0.092, 0.200);
+  g.add(mouth);
+
+  /* blush */
+  if (look.female) {
+    [-1, 1].forEach(s => {
+      const b = new THREE.Mesh(new THREE.CircleGeometry(0.033, 14), AN.blush);
+      b.position.set(s * 0.132, -0.058, 0.176);
+      b.rotation.y = -s * 0.42;
+      g.add(b);
+    });
+  }
+
+  /* ---------------- hair ---------------- */
+  const hairG = new THREE.Group();
+
+  /* main cap — a sphere shell with a face-shaped opening in front */
+  const cap = new THREE.Mesh(
+    new THREE.SphereGeometry(0.248, 24, 18,
+      Math.PI * 0.5 + 0.60, Math.PI * 2 - 1.20, 0, Math.PI * 0.58),
+    hairMat
+  );
+  cap.scale.set(0.97, 1.03, 0.97);
+  cap.position.y = 0.008;
+  cap.castShadow = true;
+  hairG.add(cap);
+
+  /* bangs — a fan of soft strands over the forehead */
+  const N = 7;
+  for (let i = 0; i < N; i++) {
+    const a = -0.90 + (i / (N - 1)) * 1.80;
+    const strand = new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 8), hairMat);
+    strand.scale.set(0.80, 1.65 + (i % 2) * 0.16, 0.55);
+    strand.position.set(
+      Math.sin(a) * 0.215,
+      0.162 - Math.abs(a) * 0.012,
+      Math.cos(a) * 0.185
+    );
+    strand.rotation.y = a * 0.45;
+    strand.rotation.z = -a * 0.12;
+    strand.castShadow = true;
+    hairG.add(strand);
+  }
+
+  /* style-specific volumes */
+  if (look.style === 'long') {
+    const back = new THREE.Mesh(new THREE.SphereGeometry(0.215, 18, 16), hairMat);
+    back.scale.set(1.02, 1.45, 0.78);
+    back.position.set(0, -0.13, -0.075);
+    back.castShadow = true;
+    hairG.add(back);
+
+    [-1, 1].forEach(s => {
+      const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.22, 6, 10), hairMat);
+      lock.position.set(s * 0.195, -0.10, 0.075);
+      lock.rotation.z = s * 0.06;
+      hairG.add(lock);
+
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 8), hairMat);
+      tip.position.set(s * 0.203, -0.30, 0.055);
+      tip.rotation.x = Math.PI;
+      hairG.add(tip);
+    });
+  } else if (look.style === 'ponytail') {
+    const back = new THREE.Mesh(new THREE.SphereGeometry(0.215, 18, 16), hairMat);
+    back.scale.set(1.0, 1.18, 0.80);
+    back.position.set(0, -0.07, -0.07);
+    hairG.add(back);
+
+    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.30, 6, 10), hairMat);
+    tail.position.set(0, -0.12, -0.27);
+    tail.rotation.x = -0.35;
+    tail.castShadow = true;
+    hairG.add(tail);
+
+    const tie = new THREE.Mesh(
+      new THREE.TorusGeometry(0.052, 0.016, 8, 12),
+      new THREE.MeshStandardMaterial({ color: look.accent, roughness: 0.6 })
+    );
+    tie.position.set(0, 0.015, -0.238);
+    tie.rotation.y = Math.PI / 2;
+    hairG.add(tie);
+  } else if (look.style === 'bob') {
+    const back = new THREE.Mesh(new THREE.SphereGeometry(0.215, 18, 16), hairMat);
+    back.scale.set(1.0, 1.06, 0.82);
+    back.position.set(0, -0.065, -0.06);
+    hairG.add(back);
+
+    [-1, 1].forEach(s => {
+      const lock = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), hairMat);
+      lock.scale.set(0.62, 1.25, 0.62);
+      lock.position.set(s * 0.198, -0.055, 0.055);
+      hairG.add(lock);
+    });
+  }
+
+  g.add(hairG);
+
+  return { group: g, eyeL, eyeR };
+}
+
+/* ---------- full anime character ---------- */
+function buildAnimeCharacter(look) {
+  const skinMat  = new THREE.MeshStandardMaterial({ color: look.skin, roughness: 0.72 });
+  const uniMat   = new THREE.MeshStandardMaterial({ color: look.uniform, roughness: 0.68 });
+  const innerMat = new THREE.MeshStandardMaterial({ color: look.shirt, roughness: 0.85, side: THREE.DoubleSide });
+  const botMat   = new THREE.MeshStandardMaterial({ color: look.bottoms, roughness: 0.85 });
+  const sockMat  = new THREE.MeshStandardMaterial({ color: 0xf4f6fa, roughness: 0.9 });
+  const shoeMat  = new THREE.MeshStandardMaterial({ color: 0x20202a, roughness: 0.55 });
+  const trimMat  = new THREE.MeshStandardMaterial({ color: look.accent, roughness: 0.6 });
+
+  const root = new THREE.Group();
+
+  /* ---------------- legs ---------------- */
+  function makeLeg(side) {
+    const g = new THREE.Group();
+    g.position.set(side * 0.095, 0.84, 0);
+
+    if (look.female) {
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.056, 0.36, 12), skinMat);
+      thigh.position.y = -0.19;
+      thigh.castShadow = true;
+      g.add(thigh);
+
+      const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.048, 0.40, 12), sockMat);
+      sock.position.y = -0.56;
+      sock.castShadow = true;
+      g.add(sock);
+
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.075, 0.20), shoeMat);
+      shoe.position.set(0, -0.790, 0.035);
+      shoe.castShadow = true;
+      g.add(shoe);
+    } else {
+      const trouser = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.060, 0.72, 12), botMat);
+      trouser.position.y = -0.38;
+      trouser.castShadow = true;
+      g.add(trouser);
+
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.075, 0.21), shoeMat);
+      shoe.position.set(0, -0.790, 0.040);
+      shoe.castShadow = true;
+      g.add(shoe);
+    }
+    return g;
+  }
+  const legL = makeLeg(-1), legR = makeLeg(1);
+  root.add(legL, legR);
+
+  /* ---------------- hips / skirt ---------------- */
+  if (look.female) {
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.285, 0.30, 18, 1, false), botMat);
+    skirt.position.y = 0.755;
+    skirt.castShadow = true;
+    skirt.receiveShadow = true;
+    root.add(skirt);
+  } else {
+    const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.160, 0.150, 0.16, 14), botMat);
+    hips.position.y = 0.800;
+    hips.castShadow = true;
+    root.add(hips);
+  }
+
+  /* ---------------- torso ---------------- */
+  const torso = new THREE.Group();
+  torso.position.y = 1.045;
+
+  const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.150, 0.44, 16), uniMat);
+  chest.scale.z = 0.78;
+  chest.castShadow = true;
+  chest.receiveShadow = true;
+  torso.add(chest);
+
+  /* shoulders */
+  [-1, 1].forEach(s => {
+    const sh = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), uniMat);
+    sh.position.set(s * 0.160, 0.195, 0);
+    sh.scale.set(1.0, 0.95, 0.90);
+    sh.castShadow = true;
+    torso.add(sh);
+  });
+
+  /* white shirt collar */
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.130, 0.09, 14, 1, true), innerMat);
+  collar.position.y = 0.235;
+  torso.add(collar);
+
+  /* white V of the inner shirt */
+  const vShape = new THREE.Shape();
+  vShape.moveTo(-0.070, 0.220);
+  vShape.lineTo(0.070, 0.220);
+  vShape.lineTo(0, 0.040);
+  const v = new THREE.Mesh(new THREE.ShapeGeometry(vShape), innerMat);
+  v.position.z = 0.146;
+  torso.add(v);
+
+  /* ribbon / necktie accessory */
+  const bow = new THREE.Group();
+  const knot = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.020), trimMat);
+  bow.add(knot);
+  [-1, 1].forEach(s => {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.035, 0.018), trimMat);
+    wing.position.set(s * 0.042, 0.004, 0);
+    wing.rotation.z = s * 0.28;
+    bow.add(wing);
+  });
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.050, 0.070, 0.015), trimMat);
+  tail.position.set(0, -0.052, 0);
+  bow.add(tail);
+  bow.position.set(0, 0.150, 0.150);
+  torso.add(bow);
+
+  /* buttons */
+  for (let i = 0; i < 3; i++) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), trimMat);
+    b.position.set(0.0, 0.02 - i * 0.085, 0.147);
+    torso.add(b);
+  }
+
+  root.add(torso);
+
+  /* ---------------- arms ---------------- */
+  function makeArm(side) {
+    const g = new THREE.Group();
+    g.position.set(side * 0.195, 1.235, 0);
+
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.20, 12), uniMat);
+    sleeve.position.y = -0.10;
+    sleeve.castShadow = true;
+    g.add(sleeve);
+
+    const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.050, 10, 8), skinMat);
+    elbow.position.y = -0.21;
+    g.add(elbow);
+
+    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.038, 0.22, 12), skinMat);
+    fore.position.y = -0.33;
+    fore.castShadow = true;
+    g.add(fore);
+
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), skinMat);
+    hand.scale.set(0.85, 1.10, 0.75);
+    hand.position.y = -0.470;
+    hand.castShadow = true;
+    g.add(hand);
+
+    return g;
+  }
+  const armL = makeArm(-1), armR = makeArm(1);
+  root.add(armL, armR);
+
+  /* ---------------- neck ---------------- */
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.066, 0.14, 12), skinMat);
+  neck.position.y = 1.330;
+  neck.castShadow = true;
+  root.add(neck);
+
+  /* ---------------- head ---------------- */
+  const head = buildAnimeHead(look);
+  head.group.position.y = 1.540;
+  root.add(head.group);
+
+  return {
+    group: root,
+    legL, legR, armL, armR,
+    shirtMat: uniMat,
+    eyes: [head.eyeL, head.eyeR]
+  };
+}
+
+/* ---------- vision cone helper ---------- */
 function visionCone() {
   const seg = 26, pos = [];
   for (let i = 0; i < seg; i++) {
@@ -1792,15 +2099,48 @@ function visionCone() {
   }));
 }
 
+/* ---------- teacher definitions (anime character look) ---------- */
 const T_DEFS = [
-  { path: [[-30, F1, -30.5], [30, F1, -30.5]], shirt: 0x8fa4ff, speed: 2.2, chase: 4.6, floorY: F1 },
-  { path: [[-25, 0, -10],    [25, 0, -10]],   shirt: 0xc97e6b, speed: 2.0, chase: 4.3, floorY: 0 },
-  { path: [[-25, F2, -30.5], [25, F2, -30.5]], shirt: 0x6bc9a8, speed: 2.1, chase: 4.2, floorY: F2 },
-  { path: [[-15, 0, 36],     [15, 0, 36]],    shirt: 0xc9a86b, speed: 2.0, chase: 4.0, floorY: 0 }
+  {
+    path: [[-30, F1, -30.5], [30, F1, -30.5]],
+    speed: 2.2, chase: 4.6, floorY: F1,
+    look: {
+      female: true, skin: 0xf6d8bd, hair: 0x2a1c1a, style: 'long',
+      uniform: 0x7f95e8, shirt: 0xfdfdff, bottoms: 0x27305a,
+      accent: 0xe05a72, eye: 0x4a6fd0
+    }
+  },
+  {
+    path: [[-25, 0, -10], [25, 0, -10]],
+    speed: 2.0, chase: 4.3, floorY: 0,
+    look: {
+      female: false, skin: 0xe8bd96, hair: 0x1b1b24, style: 'short',
+      uniform: 0xc97e6b, shirt: 0xfdfdff, bottoms: 0x22283f,
+      accent: 0x3a4a80, eye: 0x7a4a2a
+    }
+  },
+  {
+    path: [[-25, F2, -30.5], [25, F2, -30.5]],
+    speed: 2.1, chase: 4.2, floorY: F2,
+    look: {
+      female: true, skin: 0xf2c9a4, hair: 0x4a2f24, style: 'ponytail',
+      uniform: 0x5fc0a0, shirt: 0xfdfdff, bottoms: 0x2b3355,
+      accent: 0xf0c05a, eye: 0x2f8f6a
+    }
+  },
+  {
+    path: [[-15, 0, 36], [15, 0, 36]],
+    speed: 2.0, chase: 4.0, floorY: 0,
+    look: {
+      female: false, skin: 0xd9a97e, hair: 0x2c2440, style: 'short',
+      uniform: 0xc9a86b, shirt: 0xfdfdff, bottoms: 0x2a2f45,
+      accent: 0x8a3a4a, eye: 0x5a4a9a
+    }
+  }
 ];
 
 const teachers = T_DEFS.map(def => {
-  const model = buildTeacher(def.shirt);
+  const model = buildAnimeCharacter(def.look);
   model.group.position.set(def.path[0][0], def.floorY, def.path[0][2]);
 
   const cone = visionCone();
@@ -1816,10 +2156,13 @@ const teachers = T_DEFS.map(def => {
 
   world.add(model.group);
 
-  return { ...model, cone, halo, def,
+  return {
+    ...model, cone, halo, def,
     path: def.path.map(p => new THREE.Vector3(p[0], p[1], p[2])),
     wp: 1, angle: 0, mode: 'patrol', lost: 0, walkPhase: 0, moving: false,
-    floorY: def.floorY };
+    floorY: def.floorY,
+    blinkT: 1 + Math.random() * 2.5, blinkP: 0
+  };
 });
 
 const normAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -1913,10 +2256,27 @@ function updateTeacher(t, dt) {
   t.armR.rotation.x =  s * sw * 0.85;
   t.group.position.y = t.floorY + (t.moving ? Math.abs(s) * 0.045 : Math.sin(t.walkPhase * 0.6) * 0.012);
 
+  /* --- anime blink --- */
+  t.blinkT -= dt;
+  if (t.blinkT <= 0) {
+    t.blinkT = 2.0 + Math.random() * 3.5;
+    t.blinkP = 0.14;
+  }
+  if (t.blinkP > 0) {
+    t.blinkP = Math.max(0, t.blinkP - dt);
+    const prog = 1 - t.blinkP / 0.14;
+    const sy = 1 - 0.90 * Math.sin(prog * Math.PI);
+    t.eyes[0].scale.y = sy;
+    t.eyes[1].scale.y = sy;
+  } else if (t.eyes[0].scale.y !== 1) {
+    t.eyes[0].scale.y = 1;
+    t.eyes[1].scale.y = 1;
+  }
+
   const chasing = t.mode === 'chase';
   t.cone.material.color.setHex(chasing ? 0xff5c5c : 0xffd166);
   t.cone.material.opacity = chasing ? 0.26 : 0.13;
-  t.shirtMat.color.setHex(chasing ? 0xff6b6b : t.def.shirt);
+  t.shirtMat.color.setHex(chasing ? 0xff6b6b : t.def.look.uniform);
   t.halo.material.color.setHex(chasing ? 0xff5c5c : 0xffd166);
 }
 
